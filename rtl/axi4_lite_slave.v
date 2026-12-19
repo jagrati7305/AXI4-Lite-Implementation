@@ -1,21 +1,4 @@
-//==============================================================================
-// axi4_lite_slave.v
-//
-// A simple AXI4-Lite slave with 4 x 32-bit registers (a tiny "register file").
-//
-//   Address map (byte addresses)
-//     0x00 -> reg0      0x04 -> reg1      0x08 -> reg2      0x0C -> reg3
-//   Anything else -> SLVERR (2'b10) on the response, and nothing is written.
-//
-// Design idea (kept deliberately simple):
-//   * Every VALID/READY pair is a handshake: data moves on a clock edge where
-//     VALID == 1 and READY == 1 at the same time.
-//   * Write: wait until BOTH the address (AW) and data (W) are being offered,
-//     accept them together, write the register, then raise BVALID.
-//   * Read : accept the address (AR), look up the register, raise RVALID.
-//   * Read and write paths are completely independent.
-//   * No FSM needed: each channel is just a couple of flip-flops.
-//==============================================================================
+
 module axi4_lite_slave #(
     parameter ADDR_WIDTH = 32,
     parameter DATA_WIDTH = 32
@@ -56,11 +39,6 @@ module axi4_lite_slave #(
     localparam [1:0] OKAY   = 2'b00;
     localparam [1:0] SLVERR = 2'b10;
 
-    // ------------------------------------------------------------------
-    // Register file: 4 registers. Word index = ADDR[3:2] (ignore ADDR[1:0]
-    // because registers are 4-byte aligned). Any address with bits above
-    // [3] set is outside our map.
-    // ------------------------------------------------------------------
     reg [DATA_WIDTH-1:0] regs [0:3];
 
     wire [1:0] wr_index = AWADDR[3:2];
@@ -68,20 +46,11 @@ module axi4_lite_slave #(
     wire       wr_in_range = (AWADDR[ADDR_WIDTH-1:4] == 0);
     wire       rd_in_range = (ARADDR[ADDR_WIDTH-1:4] == 0);
 
-    // A write really happens on the clock edge where all four are true:
     wire write_fire = AWVALID && AWREADY && WVALID && WREADY;
-    // A read address is accepted on the edge where both are true:
     wire read_fire  = ARVALID && ARREADY;
 
     integer i;
 
-    // ==================================================================
-    // WRITE PATH
-    // ==================================================================
-    // Step 1: decide when to be ready.
-    //   Raise AWREADY and WREADY (together, for one cycle) only when the
-    //   master is offering BOTH address and data, and we are not still
-    //   waiting for the master to take the previous response (BVALID).
     always @(posedge ACLK) begin
         if (!ARESETN) begin
             AWREADY <= 1'b0;
@@ -97,7 +66,6 @@ module axi4_lite_slave #(
         end
     end
 
-    // Step 2: perform the write and produce the response.
     always @(posedge ACLK) begin
         if (!ARESETN) begin
             BVALID <= 1'b0;
@@ -123,11 +91,6 @@ module axi4_lite_slave #(
         end
     end
 
-    // ==================================================================
-    // READ PATH
-    // ==================================================================
-    // Step 1: accept the read address (one-cycle ARREADY pulse), but only
-    //         if we are not still holding an unread response.
     always @(posedge ACLK) begin
         if (!ARESETN)
             ARREADY <= 1'b0;
@@ -137,7 +100,6 @@ module axi4_lite_slave #(
             ARREADY <= 1'b0;
     end
 
-    // Step 2: on address handshake, fetch the data and raise RVALID.
     always @(posedge ACLK) begin
         if (!ARESETN) begin
             RVALID <= 1'b0;

@@ -1,7 +1,3 @@
-//==============================================================================
-// tb_axi4_lite_top.v
-// System-level test: user commands -> master -> AXI bus -> slave.
-//==============================================================================
 `timescale 1ns/1ps
 
 module tb_axi4_lite_top;

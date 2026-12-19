@@ -1,9 +1,4 @@
-//==============================================================================
-// axi4_lite_top.v
-// Connects the AXI4-Lite master directly to the AXI4-Lite slave.
-// The "user" command interface of the master is exposed as the top-level
-// ports, so a testbench can simply say "write this" / "read that".
-//==============================================================================
+
 module axi4_lite_top #(
     parameter ADDR_WIDTH = 32,
     parameter DATA_WIDTH = 32

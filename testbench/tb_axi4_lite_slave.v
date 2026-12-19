@@ -1,9 +1,3 @@
-//==============================================================================
-// tb_axi4_lite_slave.v
-// Testbench that acts as an AXI4-Lite MASTER using two tasks:
-//   axi_write(addr, data, strobe)   and   axi_read(addr)
-// It checks the results itself and prints PASS / FAIL.
-//==============================================================================
 `timescale 1ns/1ps
 
 module tb_axi4_lite_slave;
@@ -101,12 +95,10 @@ module tb_axi4_lite_slave;
         axi_read(32'h08); check(rd_data, 32'h22222222, rd_resp, 2'b00, "read reg2");
         axi_read(32'h0C); check(rd_data, 32'h33333333, rd_resp, 2'b00, "read reg3");
 
-        // 2. Byte strobes: only update the lowest and highest byte of reg0
+
         axi_write(32'h00, 32'hAABBCCDD, 4'b1001);
         axi_read (32'h00); check(rd_data, 32'hAAADBEDD, rd_resp, 2'b00, "wstrb 1001");
-        // (bytes 0 and 3 replaced: DE AD BE EF -> AA AD BE DD)
 
-        // 3. Out-of-range address -> SLVERR, register file unchanged
         axi_write(32'h40, 32'hFFFFFFFF, 4'hF);
         if (wr_resp !== 2'b10) begin $display("FAIL  bad write resp=%b", wr_resp); errors = errors + 1; end
         else $display("PASS  bad write address -> SLVERR");

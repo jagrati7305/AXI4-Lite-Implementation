@@ -1,24 +1,3 @@
-//==============================================================================
-// axi4_lite_master.v
-//
-// A simple AXI4-Lite master. A "user" (testbench or other logic) tells it what
-// to do through a very small command interface; the master turns each command
-// into a full AXI4-Lite transaction.
-//
-// User interface
-//   wr_start / rd_start : pulse for ONE cycle to begin a write / read
-//   addr, wdata, wstrb  : transaction info (sampled when start is pulsed)
-//   busy                : high while a transaction is in progress
-//   done                : one-cycle pulse when the transaction has finished
-//   rdata               : data read (valid when done pulses after a read)
-//   resp                : AXI response (00 = OKAY, 10 = SLVERR) valid at done
-//
-// FSM
-//            wr_start                all AW/W accepted        BVALID
-//   IDLE ------------> WRITE -------------------------> WRESP -------> IDLE
-//     |  rd_start                ARREADY                  RVALID
-//     +-----------> READ_ADDR ------------> READ_DATA ------------> IDLE
-//==============================================================================
 module axi4_lite_master #(
     parameter ADDR_WIDTH = 32,
     parameter DATA_WIDTH = 32
@@ -72,9 +51,6 @@ module axi4_lite_master #(
 
     assign busy = (state != IDLE);
 
-    // In the WRITE state AW and W may be accepted on different cycles, so each
-    // one drops its VALID independently. A channel is "finished" when its VALID
-    // is already low, or is being accepted right now.
     wire aw_finished = !AWVALID || AWREADY;
     wire w_finished  = !WVALID  || WREADY;
 
@@ -94,7 +70,6 @@ module axi4_lite_master #(
             done <= 1'b0;                    // default: done is a 1-cycle pulse
 
             case (state)
-                // -------------------------------------------------------
                 IDLE: begin
                     if (wr_start) begin
                         AWADDR  <= addr;   AWVALID <= 1'b1;
@@ -105,18 +80,14 @@ module axi4_lite_master #(
                         state   <= READ_ADDR;
                     end
                 end
-                // -------------------------------------------------------
                 WRITE: begin
-                    // drop each VALID once its handshake has happened
                     if (AWVALID && AWREADY) AWVALID <= 1'b0;
                     if (WVALID  && WREADY ) WVALID  <= 1'b0;
-                    // both done -> wait for the write response
                     if (aw_finished && w_finished) begin
                         BREADY <= 1'b1;
                         state  <= WRESP;
                     end
                 end
-                // -------------------------------------------------------
                 WRESP: begin
                     if (BVALID && BREADY) begin      // B handshake
                         BREADY <= 1'b0;
@@ -125,7 +96,6 @@ module axi4_lite_master #(
                         state  <= IDLE;
                     end
                 end
-                // -------------------------------------------------------
                 READ_ADDR: begin
                     if (ARVALID && ARREADY) begin    // AR handshake
                         ARVALID <= 1'b0;
@@ -133,7 +103,6 @@ module axi4_lite_master #(
                         state   <= READ_DATA;
                     end
                 end
-                // -------------------------------------------------------
                 READ_DATA: begin
                     if (RVALID && RREADY) begin      // R handshake
                         RREADY <= 1'b0;
@@ -143,7 +112,6 @@ module axi4_lite_master #(
                         state  <= IDLE;
                     end
                 end
-                // -------------------------------------------------------
                 default: state <= IDLE;
             endcase
         end

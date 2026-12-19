@@ -1,15 +1,3 @@
-//==============================================================================
-// tb_axi4_lite_master.v
-// Unit test for the MASTER alone.
-//
-// The real slave is NOT used here. Instead this testbench contains a small,
-// configurable behavioural slave model so we can force situations the real
-// slave never produces:
-//   * AWREADY and WREADY arriving on different cycles (either one first)
-//   * slow write responses and slow read data
-//   * error responses (SLVERR)
-// A protocol checker also watches the master's outputs on every clock.
-//==============================================================================
 `timescale 1ns/1ps
 
 module tb_axi4_lite_master;
@@ -56,10 +44,6 @@ module tb_axi4_lite_master;
     end
     endtask
 
-    //--------------------------------------------------------------------------
-    // Behavioural slave model. Delays are in clock cycles and can be changed
-    // from the tests below.
-    //--------------------------------------------------------------------------
     integer aw_delay = 0, w_delay = 0, b_delay = 0, ar_delay = 0, r_delay = 0;
     reg [1:0]  b_resp_cfg = 2'b00, r_resp_cfg = 2'b00;
     reg [31:0] r_data_cfg = 32'h0;
@@ -128,10 +112,6 @@ module tb_axi4_lite_master;
         #1 RVALID = 0; RDATA = 0; RRESP = 0;
     end
 
-    //--------------------------------------------------------------------------
-    // Protocol checker: once VALID is raised it must stay high, with a stable
-    // payload, until READY has been seen. Also: done must be a 1-cycle pulse.
-    //--------------------------------------------------------------------------
     reg        p_awv = 0, p_awr = 0, p_wv = 0, p_wr = 0, p_arv = 0, p_arr = 0;
     reg [31:0] p_awaddr, p_wdata, p_araddr;
     reg [3:0]  p_wstrb;
@@ -154,9 +134,6 @@ module tb_axi4_lite_master;
         p_done <= done;
     end
 
-    //--------------------------------------------------------------------------
-    // User-side helper tasks
-    //--------------------------------------------------------------------------
     reg [31:0] got_rdata;
     reg [1:0]  got_resp;
 
@@ -217,9 +194,6 @@ module tb_axi4_lite_master;
     end
     endtask
 
-    //--------------------------------------------------------------------------
-    // Tests
-    //--------------------------------------------------------------------------
     integer ar_before, aw_before;
 
     initial begin
